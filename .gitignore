@@ -1,0 +1,8 @@
+.env
+.claude/
+cloudflared
+node_modules/
+dist/
+cli/node_modules/
+custom-nodes/*/node_modules/
+custom-nodes/*/dist/

@@ -1,0 +1,13 @@
+{
+  "name": "windows-script-server",
+  "version": "1.0.0",
+  "description": "WSL2 호스트에서 실행되는 Windows 스크립트 실행 HTTP 서비스",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:bg": "nohup node server.js > server.log 2>&1 & echo $! > server.pid && echo 'Started PID:'$(cat server.pid)",
+    "stop": "kill $(cat server.pid) 2>/dev/null && rm -f server.pid && echo 'Stopped'",
+    "health": "curl -s http://localhost:${SCRIPT_SERVER_PORT:-9999}/health | jq ."
+  },
+  "engines": { "node": ">=18" }
+}

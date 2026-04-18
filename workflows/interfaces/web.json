@@ -1,0 +1,90 @@
+{
+  "name": "[Interface] Web",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "={{$parameter[\"httpMethod\"]}}",
+        "path": "web",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "webhook-node",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "web-interface"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Web 입력(GET query or POST body)을 표준 포맷으로 변환\nconst req = $input.first().json;\nconst query = req.query || {};\nconst body = req.body || {};\n\nconst content = query.input || query.q || body.input || body.content || '';\nconst format = query.format || body.format || 'json';\n\nreturn {\n  source: 'web',\n  user_id: body.user_id || query.user_id || 'web-user',\n  session_id: body.session_id || query.session_id || `web-${Date.now()}`,\n  input: {\n    type: 'text',\n    content\n  },\n  metadata: {\n    timestamp: new Date().toISOString(),\n    format,\n    channel_data: { query, body }\n  }\n};"
+      },
+      "id": "normalize-node",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "workflowId": { "__rl": true, "mode": "name", "value": "[Core] Message Processor" },
+        "options": {}
+      },
+      "id": "execute-core-node",
+      "name": "Call Core Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 요청 format에 따라 응답 포맷 결정\nconst result = $input.first().json;\nconst format = $('Normalize Input').first().json.metadata?.format || 'json';\n\nif (format === 'html') {\n  const content = result.output?.content || '';\n  return {\n    html: `<!DOCTYPE html>\n<html lang=\"ko\">\n<head><meta charset=\"UTF-8\"><title>n8n Web Interface</title>\n<style>body{font-family:sans-serif;max-width:800px;margin:40px auto;padding:0 20px}\n.result{background:#f5f5f5;padding:16px;border-radius:8px;white-space:pre-wrap}</style>\n</head>\n<body>\n<h2>응답</h2>\n<div class=\"result\">${content}</div>\n</body></html>`\n  };\n}\n\nreturn result;"
+      },
+      "id": "format-response-node",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "={{$json.html ? 'text' : 'json'}}",
+        "responseBody": "={{$json.html || $json}}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              { "name": "Content-Type", "value": "={{$json.html ? 'text/html; charset=utf-8' : 'application/json'}}" }
+            ]
+          }
+        }
+      },
+      "id": "respond-node",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1120, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]]
+    },
+    "Normalize Input": {
+      "main": [[{ "node": "Call Core Processor", "type": "main", "index": 0 }]]
+    },
+    "Call Core Processor": {
+      "main": [[{ "node": "Format Response", "type": "main", "index": 0 }]]
+    },
+    "Format Response": {
+      "main": [[{ "node": "Respond", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": ["interface", "web"]
+}

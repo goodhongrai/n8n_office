@@ -1,0 +1,113 @@
+{
+  "name": "[Interface] Shell",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shell",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "shell-interface"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shell 입력을 표준 메시지 포맷으로 변환\nconst body = $input.first().json.body || {};\n\nreturn {\n  source: 'shell',\n  user_id: body.user_id || 'cli-user',\n  session_id: body.session_id || `shell-${Date.now()}`,\n  input: {\n    type: body.type || 'text',\n    content: body.input || body.content || ''\n  },\n  metadata: {\n    timestamp: new Date().toISOString(),\n    channel_data: body\n  }\n};"
+      },
+      "id": "normalize-node",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZA8uadMXFC7oQkco"
+        },
+        "options": {}
+      },
+      "id": "execute-core-node",
+      "name": "Call Core Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-node",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Call Core Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Core Processor": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    "interface",
+    "shell"
+  ]
+}

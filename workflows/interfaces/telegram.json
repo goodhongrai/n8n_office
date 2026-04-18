@@ -1,0 +1,83 @@
+{
+  "name": "[Interface] Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "id": "telegram-trigger-node",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-credential",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json;\nconst message = msg.message || {};\nconst chat = message.chat || {};\nconst from = message.from || {};\nconst text = message.text || '';\n\nreturn {\n  source: 'telegram',\n  user_id: String(from.id || 'unknown'),\n  session_id: `tg-${chat.id}-${Date.now()}`,\n  input: {\n    type: 'text',\n    content: text\n  },\n  metadata: {\n    timestamp: new Date().toISOString(),\n    channel_data: {\n      chat_id: chat.id,\n      chat_type: chat.type,\n      username: from.username,\n      first_name: from.first_name,\n      message_id: message.message_id\n    }\n  }\n};"
+      },
+      "id": "normalize-node",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZA8uadMXFC7oQkco"
+        },
+        "options": {}
+      },
+      "id": "execute-core-node",
+      "name": "Call Core Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalize Input').first().json.metadata.channel_data.chat_id }}",
+        "text": "={{ $json.output?.content || '처리 중 오류가 발생했습니다.' }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "telegram-send-node",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [900, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-credential",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "Normalize Input", "type": "main", "index": 0 }]]
+    },
+    "Normalize Input": {
+      "main": [[{ "node": "Call Core Processor", "type": "main", "index": 0 }]]
+    },
+    "Call Core Processor": {
+      "main": [[{ "node": "Send Reply", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": ["interface", "telegram"]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "[Core] Message Processor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-node",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 표준 메시지 포맷 수신 및 처리\nconst input = $input.first().json;\n\nconst source = input.source || 'unknown';\nconst content = input.input?.content || '';\nconst userId = input.user_id || 'anonymous';\nconst sessionId = input.session_id || 'default';\n\n// ===================================================\n// 비즈니스 로직 영역\n// 여기에 실제 처리 로직을 추가하거나\n// Integration Layer 워크플로우를 호출하세요.\n// ===================================================\nlet result;\n\nif (content.startsWith('/')) {\n  // 명령어 처리\n  const command = content.slice(1).split(' ')[0];\n  const args = content.slice(1).split(' ').slice(1).join(' ');\n\n  switch (command) {\n    case 'help':\n      result = `사용 가능한 명령어:\\n/help - 도움말\\n/echo <텍스트> - 입력 반환\\n/status - 시스템 상태`;\n      break;\n    case 'echo':\n      result = args || '(내용 없음)';\n      break;\n    case 'status':\n      result = `시스템 정상 | 채널: ${source} | 사용자: ${userId}`;\n      break;\n    default:\n      result = `알 수 없는 명령어: /${command}\\n/help 로 도움말을 확인하세요.`;\n  }\n} else {\n  // 일반 메시지 에코 (기본 동작 - 실제 로직으로 교체)\n  result = `[${source}] 수신: ${content}`;\n}\n\n// 표준 응답 포맷\nreturn {\n  status: 'success',\n  output: {\n    type: 'text',\n    content: result\n  },\n  metadata: {\n    elapsed_ms: 0,\n    trace_id: sessionId,\n    source\n  }\n};"
+      },
+      "id": "process-node",
+      "name": "Process Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Process Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": ["core"]
+}

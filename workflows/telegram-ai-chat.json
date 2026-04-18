@@ -1,0 +1,139 @@
+{
+  "name": "[Telegram] AI Chat Bot",
+  "nodes": [
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "1",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "parameters": {
+        "jsCode": "const update = $input.first().json;\nconst message = update.message || {};\nconst chat = message.chat || {};\nconst from = message.from || {};\nconst text = (message.text || '').trim();\n\nif (!text) return [];\n\nreturn [{\n  chatId: String(chat.id),\n  messageId: message.message_id,\n  userMessage: text,\n  userName: from.first_name || from.username || '사용자',\n  userId: String(from.id || chat.id)\n}];"
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000003",
+      "name": "Send Thinking",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [680, 300],
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "⏳ 생각 중...",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "1",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000004",
+      "name": "Prepare Groq Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300],
+      "parameters": {
+        "jsCode": "const msg = $('Extract Message').first().json;\nconst apiKey = $env.GROQ_API_KEY || '';\n\nreturn [{\n  chatId: msg.chatId,\n  userName: msg.userName,\n  authHeader: 'Bearer ' + apiKey,\n  requestBody: JSON.stringify({\n    model: 'llama-3.3-70b-versatile',\n    messages: [\n      {\n        role: 'system',\n        content: '당신은 친절하고 도움이 되는 AI 어시스턴트입니다. 명확하고 간결하게 한국어로 답변합니다.'\n      },\n      {\n        role: 'user',\n        content: msg.userMessage\n      }\n    ],\n    max_tokens: 1500,\n    temperature: 0.7\n  })\n}];"
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000005",
+      "name": "Call Groq AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ $json.authHeader }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.requestBody }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000006",
+      "name": "Extract AI Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 300],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nlet aiText = '';\ntry {\n  aiText = response.choices[0].message.content.trim();\n} catch (e) {\n  aiText = '죄송합니다. 응답 처리 중 오류가 발생했습니다.';\n}\n\nconst chatId = $('Prepare Groq Request').first().json.chatId;\nreturn [{ chatId, replyText: aiText }];"
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000007",
+      "name": "Send AI Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1560, 300],
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.replyText }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "1",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "Extract Message", "type": "main", "index": 0 }]]
+    },
+    "Extract Message": {
+      "main": [[{ "node": "Send Thinking", "type": "main", "index": 0 }]]
+    },
+    "Send Thinking": {
+      "main": [[{ "node": "Prepare Groq Request", "type": "main", "index": 0 }]]
+    },
+    "Prepare Groq Request": {
+      "main": [[{ "node": "Call Groq AI", "type": "main", "index": 0 }]]
+    },
+    "Call Groq AI": {
+      "main": [[{ "node": "Extract AI Response", "type": "main", "index": 0 }]]
+    },
+    "Extract AI Response": {
+      "main": [[{ "node": "Send AI Reply", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": ["telegram", "ai", "chatbot"]
+}

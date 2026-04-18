@@ -1,0 +1,283 @@
+{
+  "name": "[Telegram] Script Test",
+  "nodes": [
+    {
+      "id": "node-001",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "1",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "id": "node-002",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "parameters": {
+        "jsCode": "const update = $input.first().json;\nconst message = update.message || {};\nconst chat = message.chat || {};\nconst from = message.from || {};\nconst text = (message.text || '').trim();\n\nif (!text) return [];\n\nreturn [{ chatId: String(chat.id), text, userName: from.first_name || from.username || '사용자' }];"
+      }
+    },
+    {
+      "id": "node-003",
+      "name": "Route by Keyword",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [680, 300],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [{ "leftValue": "={{ $json.text }}", "rightValue": "Hi Google", "operator": { "type": "string", "operation": "startsWith" } }]
+              },
+              "outputIndex": 0
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [{ "leftValue": "={{ $json.text }}", "rightValue": "Hi Grok", "operator": { "type": "string", "operation": "startsWith" } }]
+              },
+              "outputIndex": 1
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+
+    {
+      "id": "node-g1",
+      "name": "Build google.py Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 180],
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text;\nconst chatId = $input.first().json.chatId;\nreturn [{\n  chatId,\n  body: JSON.stringify({\n    scriptType: 'python',\n    executeMode: 'file',\n    scriptPath: '/mnt/d/myspace/n8n/scripts/google.py',\n    scriptInput: text\n  })\n}];"
+      }
+    },
+    {
+      "id": "node-g2",
+      "name": "Run google.py",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1080, 180],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:9999/execute",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-g3",
+      "name": "Prepare Gemini Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 180],
+      "parameters": {
+        "jsCode": "const scriptOutput = $input.first().json.stdout || '';\nconst chatId = $('Build google.py Body').first().json.chatId;\nconst apiKey = $env.GEMINI_API_KEY || '';\n\nreturn [{\n  chatId,\n  apiKey,\n  requestBody: JSON.stringify({\n    contents: [{ parts: [{ text: scriptOutput }] }]\n  })\n}];"
+      }
+    },
+    {
+      "id": "node-g4",
+      "name": "Call Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1480, 180],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=' + $json.apiKey }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.requestBody }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-g5",
+      "name": "Extract Gemini Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 180],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nlet text = '';\ntry {\n  text = response.candidates[0].content.parts[0].text.trim();\n} catch (e) {\n  text = '죄송합니다. Gemini 응답 처리 중 오류가 발생했습니다.';\n}\nconst chatId = $('Prepare Gemini Request').first().json.chatId;\nreturn [{ chatId, replyText: text }];"
+      }
+    },
+    {
+      "id": "node-g6",
+      "name": "Send Google Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1880, 180],
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.replyText }}",
+        "additionalFields": { "parse_mode": "Markdown" }
+      },
+      "credentials": {
+        "telegramApi": { "id": "1", "name": "Telegram Bot" }
+      }
+    },
+
+    {
+      "id": "node-r1",
+      "name": "Build grok.py Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 420],
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text;\nconst chatId = $input.first().json.chatId;\nreturn [{\n  chatId,\n  body: JSON.stringify({\n    scriptType: 'python',\n    executeMode: 'file',\n    scriptPath: '/mnt/d/myspace/n8n/scripts/grok.py',\n    scriptInput: text\n  })\n}];"
+      }
+    },
+    {
+      "id": "node-r2",
+      "name": "Run grok.py",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1080, 420],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:9999/execute",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-r3",
+      "name": "Prepare Groq Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 420],
+      "parameters": {
+        "jsCode": "const scriptOutput = $input.first().json.stdout || '';\nconst chatId = $('Build grok.py Body').first().json.chatId;\nconst apiKey = $env.GROQ_API_KEY || '';\n\nreturn [{\n  chatId,\n  authHeader: 'Bearer ' + apiKey,\n  requestBody: JSON.stringify({\n    model: 'llama-3.3-70b-versatile',\n    messages: [{ role: 'user', content: scriptOutput }],\n    max_tokens: 1500,\n    temperature: 0.7\n  })\n}];"
+      }
+    },
+    {
+      "id": "node-r4",
+      "name": "Call Groq",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1480, 420],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ $json.authHeader }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.requestBody }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-r5",
+      "name": "Extract Groq Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 420],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nlet text = '';\ntry {\n  text = response.choices[0].message.content.trim();\n} catch (e) {\n  text = '죄송합니다. Groq 응답 처리 중 오류가 발생했습니다.';\n}\nconst chatId = $('Prepare Groq Request').first().json.chatId;\nreturn [{ chatId, replyText: text }];"
+      }
+    },
+    {
+      "id": "node-r6",
+      "name": "Send Grok Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1880, 420],
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.replyText }}",
+        "additionalFields": { "parse_mode": "Markdown" }
+      },
+      "credentials": {
+        "telegramApi": { "id": "1", "name": "Telegram Bot" }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "Extract Message", "type": "main", "index": 0 }]]
+    },
+    "Extract Message": {
+      "main": [[{ "node": "Route by Keyword", "type": "main", "index": 0 }]]
+    },
+    "Route by Keyword": {
+      "main": [
+        [{ "node": "Build google.py Body", "type": "main", "index": 0 }],
+        [{ "node": "Build grok.py Body", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build google.py Body": {
+      "main": [[{ "node": "Run google.py", "type": "main", "index": 0 }]]
+    },
+    "Run google.py": {
+      "main": [[{ "node": "Prepare Gemini Request", "type": "main", "index": 0 }]]
+    },
+    "Prepare Gemini Request": {
+      "main": [[{ "node": "Call Gemini", "type": "main", "index": 0 }]]
+    },
+    "Call Gemini": {
+      "main": [[{ "node": "Extract Gemini Reply", "type": "main", "index": 0 }]]
+    },
+    "Extract Gemini Reply": {
+      "main": [[{ "node": "Send Google Reply", "type": "main", "index": 0 }]]
+    },
+    "Build grok.py Body": {
+      "main": [[{ "node": "Run grok.py", "type": "main", "index": 0 }]]
+    },
+    "Run grok.py": {
+      "main": [[{ "node": "Prepare Groq Request", "type": "main", "index": 0 }]]
+    },
+    "Prepare Groq Request": {
+      "main": [[{ "node": "Call Groq", "type": "main", "index": 0 }]]
+    },
+    "Call Groq": {
+      "main": [[{ "node": "Extract Groq Reply", "type": "main", "index": 0 }]]
+    },
+    "Extract Groq Reply": {
+      "main": [[{ "node": "Send Grok Reply", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["telegram", "script", "test", "ai"]
+}

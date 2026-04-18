@@ -1,0 +1,25 @@
+{
+  "name": "n8n-nodes-windows-script",
+  "version": "0.1.0",
+  "description": "n8n 커스텀 노드 — WSL2 경유 Windows 스크립트(PowerShell/CMD) 실행",
+  "keywords": ["n8n-community-node-package"],
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && npm run copy-assets",
+    "copy-assets": "cp nodes/*.svg dist/nodes/ 2>/dev/null || true",
+    "dev": "tsc --watch"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [],
+    "nodes": [
+      "dist/nodes/WindowsScript.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "n8n-workflow": "*",
+    "typescript": "^5.0.0"
+  }
+}

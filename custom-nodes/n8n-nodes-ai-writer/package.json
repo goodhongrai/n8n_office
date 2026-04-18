@@ -1,0 +1,27 @@
+{
+  "name": "n8n-nodes-ai-writer",
+  "version": "0.1.0",
+  "description": "n8n 커스텀 노드 — OpenAI/Groq/Gemini를 이용한 AI 콘텐츠 생성",
+  "keywords": ["n8n-community-node-package"],
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && npm run copy-assets",
+    "copy-assets": "cp nodes/*.svg dist/nodes/ 2>/dev/null || true",
+    "dev": "tsc --watch"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/AiProviderApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/AiWriter.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "n8n-workflow": "*",
+    "typescript": "^5.0.0"
+  }
+}
