@@ -9,7 +9,7 @@ WORKFLOWS_DIR="$PROJECT_DIR/workflows"
 
 source "$PROJECT_DIR/.env" 2>/dev/null || true
 
-N8N_API_URL="${N8N_API_URL:-http://localhost:5678}"
+N8N_API_URL="${N8N_API_URL:-http://localhost:8090}"
 N8N_API_KEY="${N8N_API_KEY:-}"
 
 import_workflow() {

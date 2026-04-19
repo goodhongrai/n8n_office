@@ -35,4 +35,4 @@ echo "  n8n 재시작..."
 cd "$PROJECT_DIR" && docker compose restart n8n
 
 echo "✓ $NODE_NAME 설치 완료"
-echo "  n8n UI에서 노드를 확인하세요: http://localhost:5678"
+echo "  n8n UI에서 노드를 확인하세요: http://localhost:8090"

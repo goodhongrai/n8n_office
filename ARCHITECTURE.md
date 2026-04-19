@@ -20,7 +20,7 @@ Shell, Web, 메신저 봇(Telegram, Kakao, Slack 등) 등 다양한 채널을 **
 | OS | Windows 11 + WSL2 (Ubuntu 22.04+) |
 | 컨테이너 | Docker Engine (WSL2 내 네이티브, Docker Desktop 불사용) |
 | Node.js | 20 LTS (CLI 도구용) |
-| n8n | Docker 컨테이너로 실행 (port: 5678) |
+| n8n | Docker 컨테이너로 실행 (port: 8090) |
 | 보조 도구 | curl, jq |
 
 ---
@@ -278,7 +278,7 @@ EXECUTIONS_DATA_MAX_AGE=336
 ```env
 # n8n 기본 설정
 N8N_HOST=localhost
-N8N_PORT=5678
+N8N_PORT=8090
 N8N_PROTOCOL=http
 N8N_ENCRYPTION_KEY=your-encryption-key-here
 
@@ -288,7 +288,7 @@ N8N_BASIC_AUTH_USER=admin
 N8N_BASIC_AUTH_PASSWORD=changeme
 
 # 웹훅 URL (외부 접근 시)
-WEBHOOK_URL=http://localhost:5678
+WEBHOOK_URL=http://localhost:8090
 
 # 텔레그램
 TELEGRAM_BOT_TOKEN=
@@ -321,5 +321,5 @@ EXECUTIONS_DATA_MAX_AGE=336
 
 - n8n 공식 문서: https://docs.n8n.io
 - 커스텀 노드 개발: https://docs.n8n.io/integrations/creating-nodes/
-- n8n API: http://localhost:5678/api/v1/docs (서버 실행 후 접근)
+- n8n API: http://localhost:8090/api/v1/docs (서버 실행 후 접근)
 - 워크플로우 import/export: n8n UI > Settings > Import/Export 또는 CLI 사용

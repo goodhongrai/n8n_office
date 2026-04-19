@@ -14,16 +14,16 @@ for /f "tokens=*" %%i in ('wsl -e bash -c "ip addr show eth0 | grep 'inet ' | aw
 echo WSL2 IP: %WSL_IP%
 
 echo === 기존 포트포워딩 제거 ===
-netsh interface portproxy delete v4tov4 listenport=5678 listenaddress=0.0.0.0 >nul 2>&1
+netsh interface portproxy delete v4tov4 listenport=8090 listenaddress=0.0.0.0 >nul 2>&1
 
-echo === 포트포워딩 설정 (0.0.0.0:5678 → %WSL_IP%:5678) ===
-netsh interface portproxy add v4tov4 listenport=5678 listenaddress=0.0.0.0 connectport=5678 connectaddress=%WSL_IP%
+echo === 포트포워딩 설정 (0.0.0.0:8090 → %WSL_IP%:8090) ===
+netsh interface portproxy add v4tov4 listenport=8090 listenaddress=0.0.0.0 connectport=8090 connectaddress=%WSL_IP%
 
 echo === 방화벽 규칙 추가 ===
-netsh advfirewall firewall delete rule name="n8n-5678" >nul 2>&1
-netsh advfirewall firewall add rule name="n8n-5678" dir=in action=allow protocol=TCP localport=5678
+netsh advfirewall firewall delete rule name="n8n-8090" >nul 2>&1
+netsh advfirewall firewall add rule name="n8n-8090" dir=in action=allow protocol=TCP localport=8090
 
 echo.
-echo 완료! 브라우저에서 접속: http://localhost:5678
+echo 완료! 브라우저에서 접속: http://localhost:8090
 echo.
 pause

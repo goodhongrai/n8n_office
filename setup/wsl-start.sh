@@ -4,7 +4,7 @@
 set -e
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-N8N_URL="http://localhost:5678"
+N8N_URL="http://localhost:8090"
 N8N_EMAIL="admin@local.com"
 N8N_PASS='!Q@W3e4r1!'
 

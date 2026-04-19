@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const N8N_API_URL = process.env.N8N_API_URL || 'http://localhost:5678';
+const N8N_API_URL = process.env.N8N_API_URL || 'http://localhost:8090';
 const N8N_USER   = process.env.N8N_BASIC_AUTH_USER || 'admin';
 const N8N_PASS   = process.env.N8N_BASIC_AUTH_PASSWORD || 'changeme';
 const N8N_KEY    = process.env.N8N_API_KEY || '';
